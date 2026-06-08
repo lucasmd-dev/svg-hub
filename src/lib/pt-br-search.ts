@@ -124,7 +124,6 @@ const PT_BR_MAP: Record<string, string[]> = {
   "planta": ["plant"],
   "sol": ["sun"],
   "lua": ["moon"],
-  "nuvem": ["cloud"],
   "chuva": ["rain"],
   "neve": ["snow"],
   "vento": ["wind"],
@@ -227,7 +226,6 @@ const PT_BR_MAP: Record<string, string[]> = {
   // Saúde
   "saúde": ["health"],
   "saude": ["health"],
-  "coração": ["heart"],
   "hospital": ["hospital"],
   "médico": ["doctor"],
   "medico": ["doctor"],
@@ -305,7 +303,7 @@ const PT_BR_MAP: Record<string, string[]> = {
   "controle": ["gamepad", "controller"],
   "dado": ["dice"],
   "espada": ["sword"],
-  "escudo": ["shield"],
+  "escudo-jogo": ["shield"],
   "quebra-cabeça": ["puzzle"],
   "xadrez": ["chess"],
 };

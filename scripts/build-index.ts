@@ -202,12 +202,13 @@ function loadPhosphor(): RawIcon[] {
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir)) {
       if (extname(file) !== ".svg") continue;
-      const rawName = basename(file, ".svg");
-      const name = style === "filled" ? `${rawName}-fill` : rawName;
+      // Files in fill/ already contain "-fill" suffix (e.g. "acorn-fill.svg")
+      const name = basename(file, ".svg");
+      const baseName = name.replace(/-fill$/, "");
       let markup = readFileSync(join(dir, file), "utf-8").trim();
       if (!markup.includes("xmlns")) markup = markup.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg"`);
       if (!markup.includes("fill=")) markup = markup.replace("<svg", `<svg fill="currentColor"`);
-      out.push({ name, library: "phosphor", style: style as RawIcon["style"], markup, tags: inferTags(rawName) });
+      out.push({ name, library: "phosphor", style: style as RawIcon["style"], markup, tags: inferTags(baseName) });
     }
   }
   console.log(`  phosphor: ${out.length}`);
