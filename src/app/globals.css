@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
+/* Dark-only variant (next-themes injects .dark on <html>) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Design tokens ────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* surfaces */
+  --surface:            #0d1117;
+  --surface-raised:     #161b25;
+  --surface-card:       rgba(255,255,255,0.04);
+  --surface-card-hover: rgba(124,58,237,0.10);
+  --surface-input:      rgba(255,255,255,0.06);
+  --surface-muted:      rgba(255,255,255,0.08);
+  --surface-overlay:    rgba(13,17,23,0.85);
+
+  /* text */
+  --content:            #f8fafc;
+  --content-secondary:  rgba(255,255,255,0.60);
+  --content-muted:      rgba(255,255,255,0.35);
+  --content-on-accent:  #ffffff;
+
+  /* borders */
+  --line:               rgba(255,255,255,0.07);
+  --line-subtle:        rgba(255,255,255,0.04);
+  --line-strong:        rgba(255,255,255,0.13);
+
+  /* brand — violet/indigo */
+  --brand:              #7c3aed;
+  --brand-bright:       #8b5cf6;
+  --brand-light:        #818cf8;
+  --brand-soft:         rgba(124,58,237,0.15);
+  --brand-border:       rgba(124,58,237,0.35);
+  --brand-glow:         rgba(124,58,237,0.30);
+  --brand-glow-strong:  rgba(124,58,237,0.50);
+
+  /* shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.5);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* ── Base ─────────────────────────────────────────────────── */
+* { box-sizing: border-box; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--surface);
+  color: var(--content);
+  -webkit-font-smoothing: antialiased;
 }
+
+/* ── Focus ring ───────────────────────────────────────────── */
+.hub-focus {
+  outline: none;
+}
+.hub-focus:focus-visible {
+  box-shadow: 0 0 0 2px var(--brand), 0 0 0 4px rgba(124,58,237,0.20);
+  border-radius: 8px;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+/* ── Glow animation for brand elements ───────────────────── */
+@keyframes hub-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+.hub-pulse { animation: hub-pulse 2s ease-in-out infinite; }
