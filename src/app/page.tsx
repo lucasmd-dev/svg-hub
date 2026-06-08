@@ -20,8 +20,8 @@ function useDebounce<T>(value: T, ms: number): T {
 }
 
 const STATS = [
-  { value: "19k+", label: "SVGs" },
-  { value: "8", label: "Bibliotecas" },
+  { value: "30k+", label: "SVGs" },
+  { value: "12", label: "Bibliotecas" },
   { value: "20+", label: "Categorias" },
   { value: "100%", label: "Gratuito" },
 ];

@@ -20,6 +20,10 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@fortawesome/free-brands-svg-icons": "^7.2.0",
+    "@fortawesome/free-regular-svg-icons": "^7.2.0",
+    "@fortawesome/free-solid-svg-icons": "^7.2.0",
+    "@phosphor-icons/core": "^2.1.1",
     "@tabler/icons": "^3.44.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -27,15 +31,18 @@
     "@types/react-dom": "^19",
     "bootstrap-icons": "^1.13.1",
     "boxicons": "^2.1.4",
+    "css.gg": "^2.1.4",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "feather-icons": "^4.29.2",
     "heroicons": "^2.2.0",
     "lucide-react": "^1.17.0",
+    "openmoji": "^17.0.0",
     "remixicon": "^4.9.1",
     "simple-icons": "^16.23.0",
     "tailwindcss": "^4",
     "tsx": "^4.22.4",
+    "twemoji": "^14.0.2",
     "typescript": "^5",
     "vitest": "^2.1.9"
   }

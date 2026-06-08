@@ -194,6 +194,83 @@ async function loadLucide(): Promise<RawIcon[]> {
   return out;
 }
 
+function loadPhosphor(): RawIcon[] {
+  const base = join(ROOT, "node_modules/@phosphor-icons/core/assets");
+  const out: RawIcon[] = [];
+  for (const [subdir, style] of [["regular", "outline"], ["fill", "filled"]] as const) {
+    const dir = join(base, subdir);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir)) {
+      if (extname(file) !== ".svg") continue;
+      const rawName = basename(file, ".svg");
+      const name = style === "filled" ? `${rawName}-fill` : rawName;
+      let markup = readFileSync(join(dir, file), "utf-8").trim();
+      if (!markup.includes("xmlns")) markup = markup.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg"`);
+      if (!markup.includes("fill=")) markup = markup.replace("<svg", `<svg fill="currentColor"`);
+      out.push({ name, library: "phosphor", style: style as RawIcon["style"], markup, tags: inferTags(rawName) });
+    }
+  }
+  console.log(`  phosphor: ${out.length}`);
+  return out;
+}
+
+function loadOpenMoji(): RawIcon[] {
+  const dataFile = join(ROOT, "node_modules/openmoji/data/openmoji.json");
+  const svgDir = join(ROOT, "node_modules/openmoji/color/svg");
+  if (!existsSync(dataFile) || !existsSync(svgDir)) { console.log("  openmoji: not found"); return []; }
+
+  const data = JSON.parse(readFileSync(dataFile, "utf-8")) as Array<{
+    hexcode: string; annotation: string; tags: string; group: string;
+  }>;
+
+  const out: RawIcon[] = [];
+  for (const entry of data) {
+    const svgPath = join(svgDir, `${entry.hexcode}.svg`);
+    if (!existsSync(svgPath)) continue;
+    const slug = entry.annotation.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const name = `${slug}-${entry.hexcode.toLowerCase()}`;
+    const markup = readFileSync(svgPath, "utf-8").trim();
+    const extraTags = entry.tags ? entry.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [];
+    out.push({ name, library: "openmoji", style: "color", markup, tags: [...new Set([...inferTags(slug), ...extraTags])] });
+  }
+  console.log(`  openmoji: ${out.length}`);
+  return out;
+}
+
+interface FaEntry { iconName: string; icon: [number, number, string[], string, string | string[]] }
+
+function loadFontAwesome(): RawIcon[] {
+  const out: RawIcon[] = [];
+  const packs: Array<[string, RawIcon["style"], string]> = [
+    ["@fortawesome/free-solid-svg-icons",   "filled",  ""],
+    ["@fortawesome/free-brands-svg-icons",  "color",   "-brand"],
+    ["@fortawesome/free-regular-svg-icons", "outline", "-regular"],
+  ];
+  for (const [pkgName, style, suffix] of packs) {
+    try {
+      const pkg = req(pkgName) as Record<string, FaEntry>;
+      for (const key of Object.keys(pkg)) {
+        const entry = pkg[key];
+        if (!entry?.iconName || !Array.isArray(entry.icon)) continue;
+        const [w, h, , , svgPathData] = entry.icon;
+        if (!svgPathData) continue;
+        const pathStr = Array.isArray(svgPathData) ? svgPathData.join(" ") : svgPathData as string;
+        const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" fill="currentColor"><path d="${pathStr}"/></svg>`;
+        out.push({ name: `${entry.iconName}${suffix}`, library: "fontawesome", style, markup, tags: inferTags(entry.iconName) });
+      }
+    } catch { console.warn(`  fontawesome ${pkgName}: load error`); }
+  }
+  console.log(`  fontawesome: ${out.length}`);
+  return out;
+}
+
+function loadCssGg(): RawIcon[] {
+  const dir = join(ROOT, "node_modules/css.gg/icons/svg");
+  const out = loadFromDir(dir, "cssgg", "outline");
+  console.log(`  cssgg: ${out.length}`);
+  return out;
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   console.log("\n🔨 Building SVG Hub index...\n");
@@ -207,6 +284,10 @@ async function main() {
     ...loadRemix(),
     ...loadFeather(),
     ...(await loadLucide()),
+    ...loadPhosphor(),
+    ...loadOpenMoji(),
+    ...loadFontAwesome(),
+    ...loadCssGg(),
   ];
 
   console.log(`\n📦 Total: ${all.length} icons\n`);
@@ -231,14 +312,18 @@ async function main() {
   writeFileSync(join(DATA, "index.json"), JSON.stringify(indexEntries));
 
   const libraries = [
-    { id: "simple-icons", name: "Simple Icons", description: "Free SVG icons for popular brands.", iconCount: libCounts["simple-icons"] ?? 0, license: "CC0-1.0", url: "https://simpleicons.org", color: "#F97316", npmPackage: "simple-icons" },
-    { id: "heroicons",    name: "Heroicons",     description: "Beautiful hand-crafted SVG icons by the Tailwind CSS team.", iconCount: libCounts["heroicons"] ?? 0, license: "MIT", url: "https://heroicons.com", color: "#3B82F6", npmPackage: "heroicons" },
-    { id: "lucide",       name: "Lucide",        description: "Beautiful & consistent icon toolkit, fork of Feather.", iconCount: libCounts["lucide"] ?? 0, license: "ISC", url: "https://lucide.dev", color: "#10B981", npmPackage: "lucide-react" },
-    { id: "tabler",       name: "Tabler Icons",  description: "5300+ free and open source SVG icons.", iconCount: libCounts["tabler"] ?? 0, license: "MIT", url: "https://tabler.io/icons", color: "#F59E0B", npmPackage: "@tabler/icons" },
-    { id: "feather",      name: "Feather",       description: "Simply beautiful open source icons.", iconCount: libCounts["feather"] ?? 0, license: "MIT", url: "https://feathericons.com", color: "#6366F1", npmPackage: "feather-icons" },
-    { id: "bootstrap",    name: "Bootstrap Icons", description: "Official open source SVG icon library for Bootstrap.", iconCount: libCounts["bootstrap"] ?? 0, license: "MIT", url: "https://icons.getbootstrap.com", color: "#06B6D4", npmPackage: "bootstrap-icons" },
-    { id: "remix",        name: "Remix Icons",   description: "Open-source neutral-style system symbols.", iconCount: libCounts["remix"] ?? 0, license: "Apache-2.0", url: "https://remixicon.com", color: "#8B5CF6", npmPackage: "remixicon" },
-    { id: "boxicons",     name: "Boxicons",       description: "High quality web friendly icons.", iconCount: libCounts["boxicons"] ?? 0, license: "MIT", url: "https://boxicons.com", color: "#14B8A6", npmPackage: "boxicons" },
+    { id: "simple-icons", name: "Simple Icons",    description: "Free SVG icons for popular brands.",                                   iconCount: libCounts["simple-icons"] ?? 0, license: "CC0-1.0",    url: "https://simpleicons.org",           color: "#F97316", npmPackage: "simple-icons" },
+    { id: "heroicons",    name: "Heroicons",        description: "Beautiful hand-crafted SVG icons by the Tailwind CSS team.",          iconCount: libCounts["heroicons"] ?? 0,    license: "MIT",        url: "https://heroicons.com",             color: "#3B82F6", npmPackage: "heroicons" },
+    { id: "lucide",       name: "Lucide",           description: "Beautiful & consistent icon toolkit, fork of Feather.",               iconCount: libCounts["lucide"] ?? 0,       license: "ISC",        url: "https://lucide.dev",                color: "#10B981", npmPackage: "lucide-react" },
+    { id: "tabler",       name: "Tabler Icons",     description: "5300+ free and open source SVG icons.",                              iconCount: libCounts["tabler"] ?? 0,       license: "MIT",        url: "https://tabler.io/icons",           color: "#F59E0B", npmPackage: "@tabler/icons" },
+    { id: "feather",      name: "Feather",          description: "Simply beautiful open source icons.",                                iconCount: libCounts["feather"] ?? 0,      license: "MIT",        url: "https://feathericons.com",          color: "#6366F1", npmPackage: "feather-icons" },
+    { id: "bootstrap",    name: "Bootstrap Icons",  description: "Official open source SVG icon library for Bootstrap.",               iconCount: libCounts["bootstrap"] ?? 0,    license: "MIT",        url: "https://icons.getbootstrap.com",    color: "#06B6D4", npmPackage: "bootstrap-icons" },
+    { id: "remix",        name: "Remix Icons",      description: "Open-source neutral-style system symbols.",                          iconCount: libCounts["remix"] ?? 0,        license: "Apache-2.0", url: "https://remixicon.com",             color: "#8B5CF6", npmPackage: "remixicon" },
+    { id: "boxicons",     name: "Boxicons",         description: "High quality web friendly icons.",                                   iconCount: libCounts["boxicons"] ?? 0,     license: "MIT",        url: "https://boxicons.com",              color: "#14B8A6", npmPackage: "boxicons" },
+    { id: "phosphor",     name: "Phosphor Icons",   description: "Flexible icon family for interfaces, diagrams and presentations.",   iconCount: libCounts["phosphor"] ?? 0,     license: "MIT",        url: "https://phosphoricons.com",         color: "#EC4899", npmPackage: "@phosphor-icons/core" },
+    { id: "openmoji",     name: "OpenMoji",         description: "Open-source emojis and illustrations for designers, devs & everyone.", iconCount: libCounts["openmoji"] ?? 0,  license: "CC BY-SA 4.0", url: "https://openmoji.org",             color: "#FCEA2B", npmPackage: "openmoji" },
+    { id: "fontawesome",  name: "Font Awesome",     description: "The web's most popular icon set — solid, brands and regular.",       iconCount: libCounts["fontawesome"] ?? 0,  license: "Font Awesome Free License", url: "https://fontawesome.com", color: "#528DD7", npmPackage: "@fortawesome/free-solid-svg-icons" },
+    { id: "cssgg",        name: "CSS.gg",           description: "700+ Pure CSS, SVG & Figma UI Icons.",                               iconCount: libCounts["cssgg"] ?? 0,        license: "MIT",        url: "https://css.gg",                   color: "#84CC16", npmPackage: "css.gg" },
   ];
   writeFileSync(join(DATA, "libraries.json"), JSON.stringify(libraries));
 
